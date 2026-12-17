@@ -47,6 +47,13 @@ public class ClientWorker implements Runnable {
             do {
                 final QueryTemplate.PreparedQuery template = qPool.take();
 
+                // OPEN-mode work may wait in the executor queue. Do not execute
+                // a queued arrival after the measurement window has ended.
+                if (singleShot && System.currentTimeMillis() >= endWallClockMillis) {
+                    qPool.offer(template);
+                    break;
+                }
+
                 int attempts = 0;
                 while (true) {
                     attempts++;

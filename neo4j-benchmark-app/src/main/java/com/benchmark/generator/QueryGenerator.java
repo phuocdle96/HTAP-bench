@@ -66,6 +66,11 @@ public class QueryGenerator {
             if (t.name != null && t.name.startsWith("HB.")) continue; // Heartbeat handled elsewhere
 
             String cat = (t.category == null) ? "OLTP" : t.category.toUpperCase(Locale.ROOT);
+            if (!out.containsKey(cat)) {
+                throw new IllegalArgumentException(
+                        "Unsupported query category '" + cat + "' for template '" + t.name +
+                                "'. Expected OLTP, GRAPH, or OLAP.");
+            }
             String text = chooseTextForEngine(t);
             if (text == null || text.isBlank()) continue;
 
@@ -163,19 +168,33 @@ public class QueryGenerator {
     }
 
     private void loadSamples() {
-        try {
-            patientIds        = db.fetchSampleIds("Patient", "patientId");
-            unitIds           = db.fetchSampleIds("HealthcareUnit", "unitId");
-            diagCodes         = db.fetchSampleIds("Diagnosis", "code");
-            // For JanusGraph, "Event:Admission" is supported in JanusGraphClient.fetchSampleIds
-            admissionEventIds = db.fetchSampleIds("Event:Admission", "eventId");
-        } catch (Exception ignore) {}
+        patientIds        = sampleIds("Patient", "patientId");
+        unitIds           = sampleIds("HealthcareUnit", "unitId");
+        diagCodes         = sampleIds("Diagnosis", "code");
+        // For JanusGraph, "Event:Admission" is supported in JanusGraphClient.fetchSampleIds.
+        admissionEventIds = sampleIds("Event:Admission", "eventId");
 
         if (patientIds == null || patientIds.isEmpty())        patientIds = synthetic("P%08d", 50_000);
         if (unitIds == null || unitIds.isEmpty())              unitIds    = synthetic("U%05d", 1_000);
         if (diagCodes == null || diagCodes.isEmpty())          diagCodes  = synthetic("D%05d", 5_000);
         if (admissionEventIds == null || admissionEventIds.isEmpty())
             admissionEventIds = synthetic("A%012d", 200_000);
+    }
+
+    private List<String> sampleIds(String label, String idProp) {
+        try {
+            List<String> sampled = db.fetchSampleIds(label, idProp);
+            if (sampled == null || sampled.isEmpty()) {
+                System.err.printf("[WARN] No sample IDs found for %s.%s; using synthetic IDs.%n",
+                        label, idProp);
+                return List.of();
+            }
+            return sampled;
+        } catch (Exception e) {
+            System.err.printf("[WARN] Failed to sample IDs for %s.%s; using synthetic IDs: %s%n",
+                    label, idProp, e.getMessage());
+            return List.of();
+        }
     }
 
     private static List<String> synthetic(String fmt, int n) {

@@ -123,6 +123,16 @@ public class BenchmarkRunner implements Callable<Integer> {
     /* ========================================================================== */
     @Override
     public Integer call() throws Exception {
+        if (durationSeconds <= 0) {
+            throw new IllegalArgumentException("--duration must be greater than 0");
+        }
+        if (warmupSeconds < 0) {
+            throw new IllegalArgumentException("--warmup cannot be negative");
+        }
+        if (warmupSeconds >= durationSeconds) {
+            throw new IllegalArgumentException("--duration must be greater than --warmup");
+        }
+
         Instant startTs = Instant.now();
         System.out.printf("Benchmark started at %s%n",
                 DateTimeFormatter.ISO_LOCAL_TIME.format(startTs.atZone(ZoneId.systemDefault()).toLocalTime()));
