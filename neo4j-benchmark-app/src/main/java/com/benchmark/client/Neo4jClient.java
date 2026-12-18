@@ -65,10 +65,15 @@ public class Neo4jClient implements DatabaseClient, AutoCloseable {
 
     @Override
     public List<String> fetchSampleIds(String labelOrQuery, String idProp) {
+        String nodePattern = java.util.Arrays.stream(labelOrQuery.split(":"))
+                .map(String::trim)
+                .filter(part -> !part.isEmpty())
+                .map(part -> ":`" + part.replace("`", "``") + "`")
+                .collect(java.util.stream.Collectors.joining());
         final String cypher =
                 labelOrQuery.trim().toUpperCase().startsWith("MATCH")
                         ? labelOrQuery
-                        : "MATCH (n:`" + labelOrQuery + "`) " +
+                        : "MATCH (n" + nodePattern + ") " +
                           "WHERE n.`" + idProp + "` IS NOT NULL " +
                           "RETURN n.`" + idProp + "` AS id LIMIT $cap";
 
