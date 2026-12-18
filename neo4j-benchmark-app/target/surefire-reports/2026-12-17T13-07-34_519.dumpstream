@@ -1,0 +1,5 @@
+# Created at 2026-12-17T13:07:34.659
+Boot Manifest-JAR contains absolute paths in classpath 'E:\SJSU_Project\HTAP-bench\neo4j-benchmark-app\target\test-classes'
+Hint: <argLine>-Djdk.net.URLClassPath.disableClassPathURLCheck=true</argLine>
+'other' has different root
+
